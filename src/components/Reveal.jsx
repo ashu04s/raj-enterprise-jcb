@@ -5,19 +5,30 @@ export default function Reveal({
   className = '',
   delay = 0,
   direction = 'up',
-  threshold = 0.12,
+  threshold = 0.01,
 }) {
   const ref = useRef(null);
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
     const el = ref.current;
-    if (!el) return;
+    if (!el || visible) return;
 
     if (typeof IntersectionObserver === 'undefined') {
       setVisible(true);
       return;
     }
+
+    const revealIfInView = () => {
+      const rect = el.getBoundingClientRect();
+      if (rect.top <= window.innerHeight + 60 && rect.bottom >= -60) {
+        setVisible(true);
+        return true;
+      }
+      return false;
+    };
+
+    if (revealIfInView()) return;
 
     const observer = new IntersectionObserver(
       (entries) => {
@@ -28,19 +39,39 @@ export default function Reveal({
           }
         });
       },
-      { threshold, rootMargin: '0px 0px -40px 0px' }
+      { threshold, rootMargin: '80px 0px 80px 0px' }
     );
 
     observer.observe(el);
-    return () => observer.disconnect();
-  }, [threshold]);
+
+    const onScrollCheck = () => {
+      if (revealIfInView()) {
+        window.removeEventListener('scroll', onScrollCheck);
+      }
+    };
+    window.addEventListener('scroll', onScrollCheck, { passive: true });
+
+    const fallbackTimer = setTimeout(() => {
+      revealIfInView();
+    }, 500);
+
+    return () => {
+      clearTimeout(fallbackTimer);
+      window.removeEventListener('scroll', onScrollCheck);
+      observer.disconnect();
+    };
+  }, [threshold, visible]);
 
   const directionClass =
     direction === 'left'
       ? 'reveal-left'
       : direction === 'right'
         ? 'reveal-right'
-        : 'reveal-up';
+        : direction === 'zoom'
+          ? 'reveal-zoom'
+          : direction === 'blur'
+            ? 'reveal-blur'
+            : 'reveal-up';
 
   return (
     <div

@@ -20,7 +20,7 @@ export default function HeroSection() {
       <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-8">
           {/* Left Copy Column */}
-          <div className="lg:col-span-6">
+          <div className="hero-animate lg:col-span-6">
             <div className="flex flex-wrap items-center gap-2.5">
               <div className="inline-flex items-center gap-2 rounded-full border border-jcb-400/30 bg-jcb-400/10 px-3.5 py-1.5 text-xs font-semibold uppercase tracking-wider text-jcb-400">
                 <MapPin className="h-3.5 w-3.5" />
@@ -60,7 +60,7 @@ export default function HeroSection() {
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
               <a
                 href="#booking"
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-jcb-400 px-6 py-3.5 text-base font-bold text-asphalt-950 shadow-xl shadow-jcb-500/25 transition hover:bg-jcb-500"
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-jcb-400 px-6 py-3.5 text-base font-bold text-asphalt-950 shadow-xl shadow-jcb-500/25 transition duration-200 hover:bg-jcb-500 active:scale-[0.98]"
               >
                 Get Free Estimate
                 <ArrowRight className="h-4 w-4" />
@@ -69,7 +69,7 @@ export default function HeroSection() {
                 href={quickWhatsappUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center justify-center gap-2 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-6 py-3.5 text-base font-semibold text-emerald-300 transition hover:bg-emerald-500/20"
+                className="inline-flex items-center justify-center gap-2 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-6 py-3.5 text-base font-semibold text-emerald-300 transition duration-200 hover:bg-emerald-500/20 active:scale-[0.98]"
               >
                 <MessageCircle className="h-5 w-5" />
                 WhatsApp Direct
@@ -103,7 +103,7 @@ export default function HeroSection() {
           </div>
 
           {/* Right 3D Interactive Scene Column */}
-          <div className="lg:col-span-6">
+          <div className="hero-animate-delay-1 lg:col-span-6">
             <Excavator3DScene />
           </div>
         </div>
