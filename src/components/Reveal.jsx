@@ -5,79 +5,69 @@ export default function Reveal({
   className = '',
   delay = 0,
   direction = 'up',
-  threshold = 0.01,
+  threshold = 0.04,
 }) {
   const ref = useRef(null);
   const [visible, setVisible] = useState(false);
+  // Track whether element is currently above or below viewport when hidden
+  const [position, setPosition] = useState('below');
 
   useEffect(() => {
     const el = ref.current;
-    if (!el || visible) return;
+    if (!el) return;
 
     if (typeof IntersectionObserver === 'undefined') {
       setVisible(true);
       return;
     }
 
-    const revealIfInView = () => {
-      const rect = el.getBoundingClientRect();
-      if (rect.top <= window.innerHeight + 60 && rect.bottom >= -60) {
-        setVisible(true);
-        return true;
-      }
-      return false;
-    };
-
-    if (revealIfInView()) return;
+    const rect = el.getBoundingClientRect();
+    if (rect.top < window.innerHeight - 10 && rect.bottom > 10) {
+      setVisible(true);
+    } else if (rect.bottom <= 10) {
+      setPosition('above');
+    } else {
+      setPosition('below');
+    }
 
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
           if (entry.isIntersecting) {
             setVisible(true);
-            observer.unobserve(entry.target);
+          } else {
+            // Set direction based on which edge the element exited from
+            setPosition(entry.boundingClientRect.top < 0 ? 'above' : 'below');
+            setVisible(false);
           }
         });
       },
-      { threshold, rootMargin: '80px 0px 80px 0px' }
+      { threshold, rootMargin: '-12px 0px -12px 0px' }
     );
 
     observer.observe(el);
+    return () => observer.disconnect();
+  }, [threshold]);
 
-    const onScrollCheck = () => {
-      if (revealIfInView()) {
-        window.removeEventListener('scroll', onScrollCheck);
-      }
-    };
-    window.addEventListener('scroll', onScrollCheck, { passive: true });
+  const getHiddenClass = () => {
+    if (direction === 'left') return 'reveal-left';
+    if (direction === 'right') return 'reveal-right';
+    if (direction === 'zoom') {
+      return position === 'above' ? 'reveal-zoom-down' : 'reveal-zoom-up';
+    }
+    if (direction === 'blur') {
+      return position === 'above' ? 'reveal-blur-down' : 'reveal-blur-up';
+    }
+    return position === 'above' ? 'reveal-down' : 'reveal-up';
+  };
 
-    const fallbackTimer = setTimeout(() => {
-      revealIfInView();
-    }, 500);
-
-    return () => {
-      clearTimeout(fallbackTimer);
-      window.removeEventListener('scroll', onScrollCheck);
-      observer.disconnect();
-    };
-  }, [threshold, visible]);
-
-  const directionClass =
-    direction === 'left'
-      ? 'reveal-left'
-      : direction === 'right'
-        ? 'reveal-right'
-        : direction === 'zoom'
-          ? 'reveal-zoom'
-          : direction === 'blur'
-            ? 'reveal-blur'
-            : 'reveal-up';
+  const enterDelay = Math.min(delay, 240);
 
   return (
     <div
       ref={ref}
-      style={{ transitionDelay: `${delay}ms` }}
-      className={`reveal-base ${directionClass} ${visible ? 'reveal-visible' : ''} ${className}`}
+      style={{ transitionDelay: visible ? `${enterDelay}ms` : '0ms' }}
+      className={`reveal-base ${getHiddenClass()} ${visible ? 'reveal-visible' : ''} ${className}`}
     >
       {children}
     </div>
