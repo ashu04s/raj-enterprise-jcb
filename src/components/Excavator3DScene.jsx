@@ -76,11 +76,12 @@ export default function Excavator3DScene() {
       return;
     }
 
+    const isMobile = window.innerWidth < 768;
     const width = container.clientWidth || 600;
     const height = container.clientHeight || 460;
 
     renderer.setSize(width, height);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, isMobile ? 1.5 : 2));
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -106,6 +107,8 @@ export default function Excavator3DScene() {
     controls.target.set(...CAMERA_PRESETS.overview.target);
     controls.autoRotate = true;
     controls.autoRotateSpeed = 0.75;
+    // Allow vertical touch scrolling on mobile while keeping horizontal drag smooth
+    renderer.domElement.style.touchAction = 'pan-y';
     controlsRef.current = controls;
 
     // Cancel camera glide when user manually drags
@@ -122,8 +125,8 @@ export default function Excavator3DScene() {
     const keyLight = new THREE.DirectionalLight(0xffffff, 2.2);
     keyLight.position.set(8, 12, 7);
     keyLight.castShadow = true;
-    keyLight.shadow.mapSize.width = 2048;
-    keyLight.shadow.mapSize.height = 2048;
+    keyLight.shadow.mapSize.width = isMobile ? 1024 : 2048;
+    keyLight.shadow.mapSize.height = isMobile ? 1024 : 2048;
     keyLight.shadow.camera.near = 1;
     keyLight.shadow.camera.far = 30;
     keyLight.shadow.camera.left = -7;
@@ -488,10 +491,15 @@ export default function Excavator3DScene() {
     });
 
     const clock = new THREE.Clock();
-    let frameId;
+    let frameId = null;
     let simTime = 0;
+    let isInView = true;
 
     const animate = () => {
+      if (!isInView) {
+        frameId = null;
+        return;
+      }
       frameId = requestAnimationFrame(animate);
       const dt = Math.min(clock.getDelta(), 0.05);
 
@@ -538,8 +546,24 @@ export default function Excavator3DScene() {
     });
     resizeObserver.observe(container);
 
+    const visibilityObserver = new IntersectionObserver(
+      ([entry]) => {
+        isInView = entry.isIntersecting;
+        if (isInView && !frameId) {
+          clock.getDelta();
+          animate();
+        } else if (!isInView && frameId) {
+          cancelAnimationFrame(frameId);
+          frameId = null;
+        }
+      },
+      { threshold: 0.05 }
+    );
+    visibilityObserver.observe(container);
+
     return () => {
-      cancelAnimationFrame(frameId);
+      if (frameId) cancelAnimationFrame(frameId);
+      visibilityObserver.disconnect();
       resizeObserver.disconnect();
       controls.removeEventListener('start', onControlStart);
       controls.dispose();
